@@ -128,8 +128,8 @@ public static class ValidationTestExtension {
 
 			var messageArgumentMatches = Regex.Matches(formattedExceptionMessage, "{MessageArgument:(.*)}");
 			for (var i = 0; i < messageArgumentMatches.Count; i++) {
-				if (failure.FormattedMessagePlaceholderValues.ContainsKey(messageArgumentMatches[i].Groups[1].Value)) {
-					formattedExceptionMessage = formattedExceptionMessage.Replace(messageArgumentMatches[i].Value, failure.FormattedMessagePlaceholderValues[messageArgumentMatches[i].Groups[1].Value].ToString());
+				if (failure.FormattedMessagePlaceholderValues != null && failure.FormattedMessagePlaceholderValues.TryGetValue(messageArgumentMatches[i].Groups[1].Value, out var argumentValue)) {
+					formattedExceptionMessage = formattedExceptionMessage.Replace(messageArgumentMatches[i].Value, argumentValue?.ToString() ?? "");
 				}
 			}
 			return formattedExceptionMessage;
@@ -176,8 +176,8 @@ public static class ValidationTestExtension {
 	}
 
 	public static ITestValidationWith WithMessageArgument<T>(this ITestValidationContinuation failures, string argumentKey, T argumentValue) {
-		return failures.When(failure => failure.FormattedMessagePlaceholderValues.ContainsKey(argumentKey) && ((T)failure.FormattedMessagePlaceholderValues[argumentKey]).Equals(argumentValue),
-			string.Format("Expected message argument '{0}' with value '{1}'. Actual value was '{{MessageArgument:{0}}}'", argumentKey, argumentValue.ToString()));
+		return failures.When(failure => failure.FormattedMessagePlaceholderValues != null && failure.FormattedMessagePlaceholderValues.TryGetValue(argumentKey, out var value) && Equals(value, argumentValue),
+			string.Format("Expected message argument '{0}' with value '{1}'. Actual value was '{{MessageArgument:{0}}}'", argumentKey, argumentValue));
 	}
 
 	public static ITestValidationWith WithErrorMessage(this ITestValidationContinuation failures, string expectedErrorMessage) {
