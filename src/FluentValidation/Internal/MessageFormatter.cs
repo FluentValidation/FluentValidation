@@ -81,69 +81,30 @@ public partial class MessageFormatter {
 			return KeyRegex().Replace(messageTemplate, m => m.Value);
 		}
 
-		// This loop finds the same matches as KeyRegex, but it does not allocate a Match for each placeholder.
-		// A key is 1 or more chars other than '{', '}' and ':'. A format is 1 or more chars other than '{' and '}'.
-		var length = messageTemplate.Length;
-		var start = messageTemplate.IndexOf('{');
+		// Gives the same result as KeyRegex().Replace, but does not allocate a Match for each placeholder.
 		var builder = default(DefaultInterpolatedStringHandler);
 		var replaced = false;
 		var copied = 0;
+		var start = messageTemplate.IndexOf('{');
 
 		while (start >= 0) {
-			var keyStart = start + 1;
-			var i = keyStart;
-			while (i < length && messageTemplate[i] is not ('{' or '}' or ':')) {
-				i++;
-			}
-
-			var keyEnd = i;
-			var formatStart = -1;
-			var matchEnd = -1;
-
-			if (keyEnd > keyStart && i < length) {
-				if (messageTemplate[i] == '}') {
-					matchEnd = i + 1;
-				}
-				else if (messageTemplate[i] == ':') {
-					var j = i + 1;
-					while (j < length && messageTemplate[j] is not ('{' or '}')) {
-						j++;
-					}
-
-					if (j > i + 1 && j < length && messageTemplate[j] == '}') {
-						formatStart = i + 1;
-						matchEnd = j + 1;
-					}
-				}
-			}
-
-			if (matchEnd < 0) {
-				// No match at this '{'. Try again at the next '{'.
+			if (!TryFindPlaceholder(messageTemplate, start, out var key, out var format, out var end)) {
 				start = messageTemplate.IndexOf('{', start + 1);
 				continue;
 			}
 
-			var key = messageTemplate.Substring(keyStart, keyEnd - keyStart);
-
 			if (_placeholderValues.TryGetValue(key, out var value)) {
-				var replacement = formatStart < 0
-					? value?.ToString()
-					: string.Format(string.Concat("{0:", messageTemplate.AsSpan(formatStart, matchEnd - 1 - formatStart), "}"), value);
-
 				if (!replaced) {
 					builder = new DefaultInterpolatedStringHandler(0, 0);
 					replaced = true;
 				}
 
 				builder.AppendFormatted(messageTemplate.AsSpan(copied, start - copied));
-				if (replacement != null) {
-					builder.AppendLiteral(replacement);
-				}
-
-				copied = matchEnd;
+				builder.AppendFormatted(FormatValue(value, format));
+				copied = end;
 			}
 
-			start = matchEnd < length ? messageTemplate.IndexOf('{', matchEnd) : -1;
+			start = messageTemplate.IndexOf('{', end);
 		}
 
 		if (!replaced) {
@@ -153,6 +114,44 @@ public partial class MessageFormatter {
 
 		builder.AppendFormatted(messageTemplate.AsSpan(copied));
 		return builder.ToStringAndClear();
+	}
+
+	// Matches KeyRegex at the '{' at index start: "{key}" or "{key:format}".
+	// A key is 1 or more chars other than '{', '}' and ':'. A format is 1 or more chars other than '{' and '}'.
+	private static bool TryFindPlaceholder(string template, int start, out string key, out ReadOnlySpan<char> format, out int end) {
+		key = null;
+		format = default;
+		end = -1;
+
+		var afterBrace = template.AsSpan(start + 1);
+		var keyLength = afterBrace.IndexOfAny('{', '}', ':');
+		if (keyLength <= 0 || afterBrace[keyLength] == '{') {
+			return false;
+		}
+
+		var keyEnd = start + 1 + keyLength;
+		if (afterBrace[keyLength] == '}') {
+			end = keyEnd + 1;
+		}
+		else {
+			var afterColon = afterBrace.Slice(keyLength + 1);
+			var formatLength = afterColon.IndexOfAny('{', '}');
+			if (formatLength <= 0 || afterColon[formatLength] != '}') {
+				return false;
+			}
+
+			format = afterColon.Slice(0, formatLength);
+			end = keyEnd + 1 + formatLength + 1;
+		}
+
+		key = template.Substring(start + 1, keyLength);
+		return true;
+	}
+
+	private static string FormatValue(object value, ReadOnlySpan<char> format) {
+		return format.IsEmpty
+			? value?.ToString()
+			: string.Format(string.Concat("{0:", format, "}"), value);
 	}
 
 	/// <summary>
