@@ -99,4 +99,40 @@ public class MessageFormatterTests {
 
 		result.ShouldEqual("2018-02-01 {0}");
 	}
+
+	[Fact]
+	public void Returns_template_without_placeholders() {
+		string result = formatter
+			.AppendArgument("foo", "bar")
+			.BuildMessage("No placeholders here.");
+
+		result.ShouldEqual("No placeholders here.");
+	}
+
+	[Fact]
+	public void Leaves_text_that_is_not_a_placeholder() {
+		string result = formatter
+			.AppendArgument("foo", "bar")
+			.BuildMessage("{{foo}} {foo:} {:x} {} {foo:{x}} {fo{foo} {foo");
+
+		result.ShouldEqual("{bar} {foo:} {:x} {} {foo:{x}} {fobar {foo");
+	}
+
+	[Fact]
+	public void Replaces_placeholder_with_empty_string_when_value_is_null() {
+		string result = formatter
+			.AppendArgument("foo", null)
+			.BuildMessage("a{foo}b{foo:N2}c");
+
+		result.ShouldEqual("abc");
+	}
+
+	[Fact]
+	public void Key_can_contain_spaces() {
+		string result = formatter
+			.AppendArgument("my key", 1)
+			.BuildMessage("{my key} { my key }");
+
+		result.ShouldEqual("1 { my key }");
+	}
 }
