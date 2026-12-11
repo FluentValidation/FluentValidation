@@ -387,6 +387,73 @@ public class ValidatorTesterTester {
 	}
 
 	[Fact]
+	public void Expected_message_argument_check_with_null_expected_value() {
+		var validator = new InlineValidator<Person> {
+			v => v.RuleFor(x => x.Surname).NotNull()
+		};
+
+		validator.TestValidate(new Person())
+			.ShouldHaveValidationErrorFor(x => x.Surname)
+			.WithMessageArgument<string>("PropertyValue", null);
+	}
+
+	[Fact]
+	public void Expected_message_argument_check_with_null_expected_value_and_missing_argument() {
+		var validator = new InlineValidator<Person> {
+			v => v.RuleFor(x => x.Surname).NotNull()
+		};
+		var ex = Assert.Throws<ValidationTestException>(() =>
+			validator.TestValidate(new Person())
+				.ShouldHaveValidationErrorFor(x => x.Surname)
+				.WithMessageArgument<string>("Foo", null)
+		);
+		ex.Message.ShouldEqual("Expected message argument 'Foo' with value ''. Actual value was '{MessageArgument:Foo}'");
+	}
+
+	[Fact]
+	public void Expected_message_argument_check_with_null_actual_value() {
+		var validator = new InlineValidator<Person> {
+			v => v.RuleFor(x => x.Surname).NotNull()
+		};
+		var ex = Assert.Throws<ValidationTestException>(() =>
+			validator.TestValidate(new Person())
+				.ShouldHaveValidationErrorFor(x => x.Surname)
+				.WithMessageArgument("PropertyValue", "foo")
+		);
+		ex.Message.ShouldEqual("Expected message argument 'PropertyValue' with value 'foo'. Actual value was ''");
+	}
+
+	[Fact]
+	public void Expected_message_argument_check_with_different_type() {
+		var validator = new InlineValidator<Person> {
+			v => v.RuleFor(x => x.Surname)
+				.Must((x, y, context) => {
+					context.MessageFormatter.AppendArgument("Foo", "bar");
+					return false;
+				})
+				.WithMessage("{Foo}")
+		};
+		var ex = Assert.Throws<ValidationTestException>(() =>
+			validator.TestValidate(new Person())
+				.ShouldHaveValidationErrorFor(x => x.Surname)
+				.WithMessageArgument("Foo", 1)
+		);
+		ex.Message.ShouldEqual("Expected message argument 'Foo' with value '1'. Actual value was 'bar'");
+	}
+
+	[Fact]
+	public void Expected_message_argument_check_with_custom_failure() {
+		var validator = new InlineValidator<Person>();
+		validator.RuleFor(x => x.Surname).Custom((x, context) => context.AddFailure(new ValidationFailure("Surname", "error")));
+		var ex = Assert.Throws<ValidationTestException>(() =>
+			validator.TestValidate(new Person())
+				.ShouldHaveValidationErrorFor(x => x.Surname)
+				.WithMessageArgument("Foo", "foo")
+		);
+		ex.Message.ShouldEqual("Expected message argument 'Foo' with value 'foo'. Actual value was '{MessageArgument:Foo}'");
+	}
+
+	[Fact]
 	public void Expected_state_check() {
 		var validator = new InlineValidator<Person> {
 			v => v.RuleFor(x => x.Surname).NotNull().WithState(x => "bar")
