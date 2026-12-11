@@ -398,6 +398,19 @@ public class ValidatorTesterTester {
 	}
 
 	[Fact]
+	public void Expected_message_argument_check_with_null_expected_value_and_missing_argument() {
+		var validator = new InlineValidator<Person> {
+			v => v.RuleFor(x => x.Surname).NotNull()
+		};
+		var ex = Assert.Throws<ValidationTestException>(() =>
+			validator.TestValidate(new Person())
+				.ShouldHaveValidationErrorFor(x => x.Surname)
+				.WithMessageArgument<string>("Foo", null)
+		);
+		ex.Message.ShouldEqual("Expected message argument 'Foo' with value ''. Actual value was '{MessageArgument:Foo}'");
+	}
+
+	[Fact]
 	public void Expected_message_argument_check_with_null_actual_value() {
 		var validator = new InlineValidator<Person> {
 			v => v.RuleFor(x => x.Surname).NotNull()
