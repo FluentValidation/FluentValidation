@@ -36,6 +36,17 @@ public class LanguageManagerTests {
 	}
 
 	[Theory]
+	[InlineData("ur")]
+	[InlineData("ur-PK")]
+	[InlineData("ur-IN")]
+	public void Gets_translation_for_urdu_culture(string cultureName) {
+		using (new CultureScope(cultureName)) {
+			var msg = _languages.GetString("NotNullValidator");
+			msg.ShouldEqual("'{PropertyName}' کو خالی نہیں ہونا چاہیے۔");
+		}
+	}
+
+	[Theory]
 	[InlineData("sr")]
 	[InlineData("sr-Cyrl")]
 	[InlineData("sr-Cyrl-RS")]
