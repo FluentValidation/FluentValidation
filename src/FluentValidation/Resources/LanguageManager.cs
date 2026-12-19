@@ -91,6 +91,7 @@ public class LanguageManager : ILanguageManager {
 			ThaiLanguage.Culture => ThaiLanguage.GetTranslation(key),
 			TurkishLanguage.Culture => TurkishLanguage.GetTranslation(key),
 			UkrainianLanguage.Culture => UkrainianLanguage.GetTranslation(key),
+			UrduLanguage.Culture => UrduLanguage.GetTranslation(key),
 			VietnameseLanguage.Culture => VietnameseLanguage.GetTranslation(key),
 			WelshLanguage.Culture => WelshLanguage.GetTranslation(key),
 			UzbekLatinLanguage.Culture => UzbekLatinLanguage.GetTranslation(key),
