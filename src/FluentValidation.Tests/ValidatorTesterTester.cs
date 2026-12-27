@@ -412,6 +412,34 @@ public class ValidatorTesterTester {
 	}
 
 	[Fact]
+	public void Unexpected_state_check_with_concatenated_string() {
+		var validator = new InlineValidator<Person>();
+		validator.RuleFor(x => x.Surname).NotNull().WithState(x => "Test" + 123);
+		var result = validator.TestValidate(new Person());
+
+		// The state is equal to "Test123", but it is a different string reference.
+		var ex = Assert.Throws<ValidationTestException>(() =>
+			result.ShouldHaveValidationErrorFor(x => x.Surname)
+				.WithoutCustomState("Test123"));
+		ex.Message.ShouldEqual("Found an unexpected custom state of 'Test123'");
+	}
+
+	[Fact]
+	public void Unexpected_state_check_with_value_type() {
+		var validator = new InlineValidator<Person>();
+		validator.RuleFor(x => x.Surname).NotNull().WithState(x => 42);
+		var result = validator.TestValidate(new Person());
+
+		var ex = Assert.Throws<ValidationTestException>(() =>
+			result.ShouldHaveValidationErrorFor(x => x.Surname)
+				.WithoutCustomState(42));
+		ex.Message.ShouldEqual("Found an unexpected custom state of '42'");
+
+		result.ShouldHaveValidationErrorFor(x => x.Surname)
+			.WithoutCustomState(43);
+	}
+
+	[Fact]
 	public void Test_custom_state_with_concatenated_string() {
 		var validator = new InlineValidator<Person>();
 		validator.RuleFor(x => x.Surname).NotNull().WithState(x => "Test" + 123);

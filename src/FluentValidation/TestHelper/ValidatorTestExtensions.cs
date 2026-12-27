@@ -193,7 +193,7 @@ public static class ValidationTestExtension {
 	}
 
 	public static ITestValidationContinuation WithoutCustomState(this ITestValidationContinuation failures, object unexpectedCustomState) {
-		return failures.WhenAll(failure => failure.CustomState != unexpectedCustomState, string.Format("Found an unexpected custom state of '{0}'", unexpectedCustomState));
+		return failures.WhenAll(failure => !Equals(failure.CustomState, unexpectedCustomState), string.Format("Found an unexpected custom state of '{0}'", unexpectedCustomState));
 	}
 
 	public static ITestValidationContinuation WithoutErrorMessage(this ITestValidationContinuation failures, string unexpectedErrorMessage) {
