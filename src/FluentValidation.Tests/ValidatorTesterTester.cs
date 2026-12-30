@@ -728,6 +728,27 @@ public class ValidatorTesterTester {
 	}
 
 	[Fact]
+	public void Does_not_match_parent_collection_when_nested_collection_item_is_invalid() {
+		var validator = new InlineValidator<Person>();
+		validator.RuleForEach(x => x.Orders).ChildRules(order => {
+			order.RuleForEach(x => x.Payments).Must(x => x.Amount > 0);
+		});
+
+		var model = new Person {
+			Orders = new List<Order> {
+				new Order { Payments = new List<Payment> { new Payment() } }
+			}
+		};
+
+		var result = validator.TestValidate(model);
+		result.ShouldHaveValidationErrorFor("Orders[0].Payments[0]");
+
+		// The failure belongs to Orders[0].Payments[0], not to Orders.
+		result.ShouldNotHaveValidationErrorFor(x => x.Orders);
+		Assert.Throws<ValidationTestException>(() => result.ShouldHaveValidationErrorFor(x => x.Orders));
+	}
+
+	[Fact]
 	public async Task TestValidate_runs_async() {
 		var validator = new InlineValidator<Person>();
 		validator.RuleFor(x => x.Surname).MustAsync((x, ct) => Task.FromResult(false));
